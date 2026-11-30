@@ -52,6 +52,7 @@ import importlib
 import sys
 import os
 import json
+import getpass
 import logging
 
 # Wizard modules
@@ -982,15 +983,17 @@ class user:
             f.write(script)
 
         first_line = script.splitlines()[0] if script.splitlines() else ""
-        pwd = first_line[1:].strip() if first_line.lstrip().startswith("#") else ""
-        
+        pwd = first_line[1:].strip(
+        ) if first_line.lstrip().startswith("#") else ""
+
         try:
             if not analyze_module(script,
-                                  forbidden_modules=['wizard.core.game', 'wizard.core.repository', 'wizard.core.artefacts'],
+                                  forbidden_modules=[
+                                      'wizard.core.game', 'wizard.core.repository', 'wizard.core.artefacts'],
                                   ignore_nest=['wizard.core.assets',
                                                'wapi',
                                                'wizard.core.project'],
-                                    pwd=pwd):
+                                  pwd=pwd):
                 logger.info("Skipping script execution")
                 return
             importlib.reload(session)
@@ -1166,7 +1169,23 @@ def get_user():
     Returns:
         int or None: Returns `1` if the user's environment is successfully built, otherwise `None`.
     """
-    user_id = repository.get_current_ip_data('user_id')
+    # Is auto user activated ?
+    autouser = repository.get_autouser()
+    if autouser:
+        current_computer_user = getpass.getuser()
+        user_id = repository.get_user_row_by_name(
+            current_computer_user, column="id", trigger_error=False)
+        if not user_id:
+            # If the user does not exists, create it.
+            success = repository.create_user(current_computer_user,
+                                             password="default",
+                                             email="default")
+            if not success:
+                return
+            user_id = repository.get_user_row_by_name(
+                current_computer_user, column="id", trigger_error=False)
+    else:
+        user_id = repository.get_current_ip_data('user_id')
     if not user_id:
         return
     environment.build_user_env(user_row=repository.get_user_data(user_id))
@@ -1394,7 +1413,7 @@ def set_software_scripts(software: str, scripts_list: list):
     Args:
         software (str): The name of the software to set.
         scripts_list (list): A list containing the script paths to set.
-    
+
     Returns:
         None
     """

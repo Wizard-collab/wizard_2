@@ -186,12 +186,40 @@ def remove_project_row(project_id):
         project_id (int): The unique identifier of the project to be removed.
 
     Returns:
-        int or None: Returns 1 if the project row is successfully removed, 
+        int or None: Returns 1 if the project row is successfully removed,
         otherwise returns None.
     """
     if not db_utils.delete_row('repository', 'projects', project_id):
         return
     logger.info('Project row removed')
+    return 1
+
+
+def get_autouser():
+    """
+    Return the autouser setting from repository database.
+    """
+    autouser = db_utils.get_row_by_column_data('repository',
+                                               'settings',
+                                               ('id', 1),
+                                               'autouser')
+    if autouser is None or len(autouser) < 1:
+        logger.error("Repository settings not found")
+        return
+    return autouser[0]
+
+
+def set_autouser(autouser):
+    """
+        Set the autouser setting to repository database.
+    """
+    if not db_utils.update_data('repository',
+                                'settings',
+                                ('autouser', autouser),
+                                ('id', 1)):
+        logger.warning('Repository setting "autouser" not modified')
+        return
+    logger.info('Repository setting "autouser" modified')
     return 1
 
 
@@ -812,7 +840,7 @@ def get_user_names_list():
     return db_utils.get_rows('repository', 'users', 'user_name')
 
 
-def get_user_row_by_name(name, column='*'):
+def get_user_row_by_name(name, column='*', trigger_error=True):
     """
     Retrieve a user row from the 'users' table in the 'repository' database 
     by matching the specified user name.
@@ -834,7 +862,10 @@ def get_user_row_by_name(name, column='*'):
                                                  ('user_name', name),
                                                  column)
     if users_rows is None or len(users_rows) < 1:
-        logger.error("User not found")
+        if trigger_error:
+            logger.error("User not found")
+        else:
+            logger.info("User not found")
         return
     return users_rows[0]
 
@@ -1863,6 +1894,7 @@ def create_repository_database():
     """
     if not db_utils.create_database(environment.get_repository()):
         return
+    create_settings_table()
     create_users_table()
     create_projects_table()
     create_ip_wrap_table()
@@ -1951,6 +1983,44 @@ def create_admin_user(admin_password, admin_email):
                                 json.dumps({}))):
         return
     logger.info('Admin user created')
+    return 1
+
+
+def create_settings_table():
+    """
+    Create the "settings" table in order to store repository settings
+
+    The table includes the following columns:
+        - id: A unique identifier for each setting (primary key).
+        - autouser : Does the repository uses the auto user ? ( meaning no user creation needed, it matches the current session )
+
+    """
+
+    sql_cmd = """ CREATE TABLE IF NOT EXISTS settings (
+                                        id serial PRIMARY KEY,
+                                        autouser integer NOT NULL
+                                        );"""
+    if not db_utils.create_table(environment.get_repository(), sql_cmd):
+        return
+    logger.info("Settings table created")
+    create_settings_row()
+    return 1
+
+
+def create_settings_row(autouser=0):
+    """
+
+    """
+    if len(db_utils.get_rows('repository', 'settings', 'id')) != 0:
+        logger.info("Settings row already exists")
+        return
+    if not db_utils.create_row('repository',
+                               'settings',
+                               ('autouser',),
+                               (autouser,)):
+        logger.warning("Repository settings not initiated")
+        return
+    logger.info("Repository settings initiated")
     return 1
 
 
