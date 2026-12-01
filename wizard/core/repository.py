@@ -43,7 +43,7 @@ Key Features:
 
 Dependencies:
 - Python modules: time, socket, json, logging
-- Wizard modules: db_utils, support, tools, path_utils, environment, image
+- Wizard modules: db_utils, tools, path_utils, environment, image
 - Variables: repository_vars, game_vars
 
 Logging:
@@ -65,7 +65,6 @@ import logging
 
 # Wizard modules
 from wizard.core import db_utils
-from wizard.core import support
 from wizard.core import tools
 from wizard.core import path_utils
 from wizard.core import environment
@@ -1302,7 +1301,6 @@ def add_quote(content):
 
     Side Effects:
         - Creates a new row in the 'quotes' table of the 'repository' database.
-        - Sends the quote content to the support system.
     """
     if content is None or content == '':
         logger.warning("Please enter quote content")
@@ -1323,7 +1321,6 @@ def add_quote(content):
     if not quote_id:
         return
     logger.info("Quote added")
-    support.send_quote(content)
     return quote_id
 
 

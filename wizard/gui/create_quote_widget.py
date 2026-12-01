@@ -78,8 +78,6 @@ class create_quote_widget(QtWidgets.QDialog):
 
         warning_text = "Please ensure that you're respectful, everybody has access to your publication.\n"
         warning_text += "Do not name anybody.\n"
-        warning_text += "Every publication is submitted to the technical team.\n"
-        warning_text += "If the publication doesn't match the chart, you will be asked to delete it.\n"
         self.warning_label = QtWidgets.QLabel(warning_text)
         self.warning_layout.addWidget(self.warning_label)
 
