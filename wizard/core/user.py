@@ -265,6 +265,11 @@ class user:
             int: Returns 1 if the DNS is successfully validated and set.
             None: Returns None if the DNS is not set or the connection fails.
         """
+        # First check if there is a DNS in the environment:
+        if environment.get_psql_dns():
+            #environment.set_psql_dns(self.prefs_dic[user_vars._psql_dns_])
+            return 1
+
         if not self.prefs_dic[user_vars._psql_dns_]:
             logger.info("No postgreSQL DNS set")
             return
@@ -286,6 +291,9 @@ class user:
         Returns:
             int or None: Returns 1 if the repository is successfully set, otherwise None.
         """
+        # Check if there is a repository in the environment:
+        if environment.get_repository():
+            return 1
         if not self.prefs_dic[user_vars._repository_]:
             logger.info("No repository defined")
             return
