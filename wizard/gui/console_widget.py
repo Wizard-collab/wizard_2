@@ -35,11 +35,17 @@ class custom_stdout(QtCore.QObject):
 
     def __init__(self, parent=None):
         super(custom_stdout, self).__init__(parent)
+        self._skip_next_newline = False
 
     def write(self, buf):
         try:
-            if buf in known_errors:
+            if buf.strip() in known_errors:
+                self._skip_next_newline = True
                 return
+            if self._skip_next_newline and buf in ('\n', '\r\n', '\r'):
+                self._skip_next_newline = False
+                return
+            self._skip_next_newline = False
             self.stdout_signal.emit(buf)
             if not sys.__stdout__:
                 return
@@ -51,7 +57,8 @@ class custom_stdout(QtCore.QObject):
 
     def flush(self):
         if not sys.__stdout__:
-            sys.__stdout__.flush()
+            return
+        sys.__stdout__.flush()
 
 
 class custom_stderr(QtCore.QObject):
@@ -201,12 +208,12 @@ class console_widget(QtWidgets.QWidget):
             self.script_editor_widget.setText(data)
 
     def handle_stdout(self, buf):
-        if buf != '\n' and buf != '\r' and buf != '\r\n':
+        if buf and buf.strip():
             self.console_viewer.insertHtml(buf)
             self.console_viewer.insertHtml('<br>')
 
     def handle_stderr(self, buf):
-        if buf != '\n' and buf != '\r' and buf != '\r\n':
+        if buf and buf.strip():
             buf = f'<strong><span style="color:#f0605b;">{buf}</strong>'
             self.console_viewer.insertHtml(buf)
             self.console_viewer.insertHtml('<br>')
@@ -214,7 +221,7 @@ class console_widget(QtWidgets.QWidget):
     def handle_record(self, record_tuple):
         level = record_tuple[0]
         record_msg = record_tuple[1]
-        if record_msg is not None and record_msg != '\n' and record_msg != '\r' and record_msg != '\r\n':
+        if record_msg and record_msg.strip():
             if level == 'INFO':
                 record_msg = f'<span style="color:#90d1f0;">{record_msg}'
                 if not self.isActiveWindow():

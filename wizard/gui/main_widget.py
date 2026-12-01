@@ -578,6 +578,8 @@ class main_widget(QtWidgets.QWidget):
 
         self.contents_3_widget = QtWidgets.QWidget()
         self.contents_3_widget.setObjectName('main_widget')
+        self.contents_3_widget.setSizePolicy(
+            QtWidgets.QSizePolicy.Policy.Fixed, QtWidgets.QSizePolicy.Policy.Expanding)
         self.contents_3_layout = QtWidgets.QVBoxLayout()
         self.contents_3_layout.setSpacing(1)
         self.contents_3_layout.setContentsMargins(0, 0, 0, 0)

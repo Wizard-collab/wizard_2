@@ -236,7 +236,7 @@ class launcher_widget(QtWidgets.QFrame):
             self.anim.start()
 
     def build_ui(self):
-        self.setSizePolicy(QtWidgets.QSizePolicy.Policy.Fixed,
+        self.setSizePolicy(QtWidgets.QSizePolicy.Policy.Minimum,
                            QtWidgets.QSizePolicy.Policy.Fixed)
         self.main_layout = QtWidgets.QVBoxLayout()
         self.main_layout.setSpacing(6)
@@ -248,7 +248,8 @@ class launcher_widget(QtWidgets.QFrame):
             self.screenshot_button, "Show version screenshot")
         self.screenshot_button.setFixedWidth(300)
         self.screenshot_button.setIconSize(QtCore.QSize(298, 298))
-        self.main_layout.addWidget(self.screenshot_button)
+        self.main_layout.addWidget(
+            self.screenshot_button, alignment=QtCore.Qt.AlignmentFlag.AlignHCenter)
 
         self.version_comboBox = gui_utils.QComboBox()
         gui_utils.application_tooltip(self.version_comboBox, "Change version")
