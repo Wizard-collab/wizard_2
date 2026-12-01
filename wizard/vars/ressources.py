@@ -46,9 +46,13 @@ import os
 
 # Wizard modules
 from wizard.core import path_utils
+from wizard.vars import env_vars
 
 _web_server_url_ = 'http://54.39.96.76/'
-_documentation_url_ = _web_server_url_ + 'documentation/'
+_documentation_url_ = (
+    os.environ.get(env_vars._documentation_url_env_)
+    or (_web_server_url_ + 'documentation/')
+)
 
 
 # Softwares
