@@ -236,6 +236,13 @@ def init_project(project_name,
                 extension = assets_vars._ext_dic_[stage][software][0]
                 project.create_extension_row(stage, software_id, extension)
 
+        # Create work version extension row for the software
+        if software in assets_vars._work_versions_extensions_dic_.keys():
+            work_version_extension = assets_vars._work_versions_extensions_dic_[
+                software][0]
+            project.create_work_version_extension_row(
+                software_id, work_version_extension)
+
     # Create necessary folders for the project
     tools.create_folder(project.get_shared_files_folder())
     tools.create_folder(project.get_scripts_folder())

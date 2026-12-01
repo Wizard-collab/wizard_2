@@ -2909,6 +2909,28 @@ def get_default_extension(work_env_id):
     return extension
 
 
+def get_default_work_version_extension(work_env_id):
+    """
+    Retrieves the default work version file extension for a given work environment.
+
+    Args:
+        work_env_id (int): The unique identifier of the work environment.
+
+    Returns:
+        str: The default work version file extension for the work environment.
+    """
+    work_env_row = project.get_work_env_data(work_env_id)
+    if not work_env_row['work_version_extension']:
+        extension = project.get_default_work_version_extension(
+            work_env_row['software_id'])
+        if not extension:
+            extension = project.get_software_data(
+                work_env_row['software_id'], 'extension')
+    else:
+        extension = work_env_row['work_version_extension']
+    return extension
+
+
 def get_domain_path(domain_id):
     """
     Retrieves the file system path for a specific domain.
@@ -3252,8 +3274,7 @@ def build_version_file_name(work_env_id, name):
     stage_row = project.get_stage_data(variant_row['stage_id'])
     asset_row = project.get_asset_data(stage_row['asset_id'])
     category_row = project.get_category_data(asset_row['category_id'])
-    extension = project.get_software_data(
-        work_env_row['software_id'], 'extension')
+    extension = get_default_work_version_extension(work_env_id)
 
     file_name = f"{category_row['name']}"
     file_name += f"_{asset_row['name']}"

@@ -208,6 +208,15 @@ _ext_dic_[_camera_rig_][_maya_] = ['ma']
 _ext_dic_[_camera_rig_][_blender_] = ['blend']
 _ext_dic_[_camera_rig_][_houdini_] = ['hip']
 
+_work_versions_extensions_dic_ = dict()
+_work_versions_extensions_dic_[_maya_] = ['ma', 'mb']
+_work_versions_extensions_dic_[_guerilla_render_] = ['gproject']
+_work_versions_extensions_dic_[_substance_painter_] = ['spp']
+_work_versions_extensions_dic_[_substance_designer_] = ['sbs']
+_work_versions_extensions_dic_[_nuke_] = ['nk', 'nknc']
+_work_versions_extensions_dic_[_houdini_] = ['hip', 'hipnc', 'hiplc']
+_work_versions_extensions_dic_[_blender_] = ['blend']
+
 # Stages softwares rules
 _stage_softwares_rules_dic_ = dict()
 _stage_softwares_rules_dic_[_modeling_] = [_maya_, _houdini_, _blender_]

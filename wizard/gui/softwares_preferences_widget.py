@@ -10,6 +10,7 @@ import logging
 # Wizard modules
 from wizard.vars import ressources
 from wizard.vars import softwares_vars
+from wizard.vars import assets_vars
 from wizard.core import project
 from wizard.core import softwares_search
 
@@ -56,6 +57,25 @@ class softwares_preferences_widget(QtWidgets.QWidget):
         self.softwares_comboBox = gui_utils.QComboBox()
         self.softwares_comboBox.setFixedWidth(200)
         self.main_layout.addWidget(self.softwares_comboBox)
+
+        self.default_extension_widget = QtWidgets.QWidget()
+        self.default_extension_layout = QtWidgets.QHBoxLayout()
+        self.default_extension_layout.setContentsMargins(0, 0, 0, 0)
+        self.default_extension_layout.setSpacing(6)
+        self.default_extension_widget.setLayout(self.default_extension_layout)
+        self.main_layout.addWidget(self.default_extension_widget)
+
+        self.default_extension_label = QtWidgets.QLabel(
+            'Default scene extension')
+        self.default_extension_layout.addWidget(self.default_extension_label)
+
+        self.default_extension_comboBox = gui_utils.QComboBox()
+        self.default_extension_comboBox.setFixedWidth(200)
+        self.default_extension_layout.addWidget(
+            self.default_extension_comboBox)
+
+        self.default_extension_layout.addSpacerItem(QtWidgets.QSpacerItem(
+            0, 0, QtWidgets.QSizePolicy.Policy.Expanding, QtWidgets.QSizePolicy.Policy.Fixed))
 
         self.path_widget = QtWidgets.QWidget()
         self.path_layout = QtWidgets.QHBoxLayout()
@@ -143,6 +163,15 @@ class softwares_preferences_widget(QtWidgets.QWidget):
             software = self.softwares_comboBox.currentText()
             if software and software != '':
                 software_row = project.get_software_data_by_name(software)
+                self.default_extension_comboBox.clear()
+                if software in assets_vars._work_versions_extensions_dic_.keys():
+                    self.default_extension_comboBox.addItems(
+                        assets_vars._work_versions_extensions_dic_[software])
+                    default_extension = project.get_default_work_version_extension(
+                        software_row['id'])
+                    if default_extension:
+                        self.default_extension_comboBox.setCurrentText(
+                            default_extension)
                 self.path_lineEdit.setText(software_row['path'])
                 self.batch_path_lineEdit.setText(software_row['batch_path'])
                 self.custom_script_paths_textEdit.setText(
@@ -153,6 +182,16 @@ class softwares_preferences_widget(QtWidgets.QWidget):
     def apply(self):
         software = self.softwares_comboBox.currentText()
         software_row = project.get_software_data_by_name(software)
+        default_extension = self.default_extension_comboBox.currentText()
+        if default_extension and default_extension != '':
+            extension_row = project.get_default_work_version_extension_row(
+                software_row['id'], ignore_warning=True)
+            if not extension_row:
+                project.create_work_version_extension_row(
+                    software_row['id'], default_extension)
+            elif default_extension != extension_row['extension']:
+                project.set_default_work_version_extension(
+                    extension_row['id'], default_extension)
         path = self.path_lineEdit.text()
         batch_path = self.batch_path_lineEdit.text()
         if path != software_row['path']:

@@ -31,16 +31,48 @@ import logging
 
 # Wizard modules
 from wizard.core import repository
+from wizard.core import project
 from wizard.core import db_utils
 from wizard.core import environment
+from wizard.vars import assets_vars
 
 logger = logging.getLogger(__name__)
 
 
 def main():
     add_repository_settings_table()
+    add_work_version_extension_to_work_envs()
 
 
 def add_repository_settings_table():
     repository.create_settings_table()
     repository.create_settings_row(autouser=0)
+
+
+def add_work_version_extension_to_work_envs():
+    project_name = environment.get_project_name()
+    if not project_name:
+        return
+    columns_rows = db_utils.get_table_description('project', 'work_envs')
+    if columns_rows:
+        columns_names = [row['column_name'] for row in columns_rows]
+        if 'work_version_extension' not in columns_names:
+            sql_cmd = "ALTER TABLE work_envs ADD COLUMN IF NOT EXISTS work_version_extension text;"
+            if db_utils.execute_sql(sql_cmd, 'project', 0, None, 0):
+                logger.info(
+                    "work_version_extension column added to work_envs table")
+
+    project.create_work_versions_extensions_table(project_name)
+    softwares_names = project.get_softwares_names_list()
+    if not softwares_names:
+        return
+    for software_name in softwares_names:
+        if software_name not in assets_vars._work_versions_extensions_dic_.keys():
+            continue
+        software_id = project.get_software_data_by_name(software_name, 'id')
+        if not software_id:
+            continue
+        if not project.get_default_work_version_extension_row(software_id, ignore_warning=True):
+            default_ext = assets_vars._work_versions_extensions_dic_[
+                software_name][0]
+            project.create_work_version_extension_row(software_id, default_ext)

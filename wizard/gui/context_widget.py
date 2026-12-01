@@ -177,6 +177,7 @@ class context_widget(QtWidgets.QFrame):
                 self.work_env_changed_signal.emit(0)
                 self.hide_init_work_env_button()
             self.refresh_extension_hard()
+            self.refresh_work_version_extension_hard()
 
     def refresh_extension_hard(self):
         self.refresh_extension_changed = None
@@ -206,12 +207,43 @@ class context_widget(QtWidgets.QFrame):
             project.set_work_env_extension(
                 self.work_env_row['id'], export_extension)
 
+    def refresh_work_version_extension_hard(self):
+        self.refresh_work_version_extension_changed = None
+        self.work_version_extension_comboBox.clear()
+
+        if self.stage_row is not None and self.work_env_row is not None:
+            if self.work_env_row['name'] in assets_vars._work_versions_extensions_dic_.keys():
+                extensions_list = assets_vars._work_versions_extensions_dic_[
+                    self.work_env_row['name']]
+                default_extension = f"Default ({project.get_default_work_version_extension(self.work_env_row['software_id'])})"
+                extensions_list = [default_extension] + extensions_list
+                self.work_version_extension_comboBox.addItems(extensions_list)
+
+                if self.work_env_row['work_version_extension'] is None:
+                    self.work_version_extension_comboBox.setCurrentText(
+                        default_extension)
+                else:
+                    self.work_version_extension_comboBox.setCurrentText(
+                        self.work_env_row['work_version_extension'])
+
+        self.refresh_work_version_extension_changed = 1
+
+    def work_version_extension_changed(self):
+        if self.refresh_work_version_extension_changed:
+            work_version_extension = self.work_version_extension_comboBox.currentText()
+            if 'Default' in work_version_extension:
+                work_version_extension = None
+            project.set_work_env_work_version_extension(
+                self.work_env_row['id'], work_version_extension)
+
     def connect_functions(self):
         self.variant_comboBox.currentTextChanged.connect(self.variant_changed)
         self.work_env_comboBox.currentTextChanged.connect(
             self.work_env_changed)
         self.export_extension_comboBox.currentTextChanged.connect(
             self.extension_changed)
+        self.work_version_extension_comboBox.currentTextChanged.connect(
+            self.work_version_extension_changed)
         self.add_variant_button.clicked.connect(self.create_variant)
         self.folder_button.clicked.connect(self.open_work_env_folder)
         self.sandbox_button.clicked.connect(self.open_sandbox_folder)
@@ -299,18 +331,36 @@ class context_widget(QtWidgets.QFrame):
         self.main_layout.setSpacing(4)
         self.setLayout(self.main_layout)
 
+        self.variant_section_widget = QtWidgets.QWidget()
+        self.variant_section_layout = QtWidgets.QVBoxLayout()
+        self.variant_section_layout.setContentsMargins(0, 0, 0, 0)
+        self.variant_section_layout.setSpacing(2)
+        self.variant_section_widget.setLayout(self.variant_section_layout)
+        self.main_layout.addWidget(self.variant_section_widget)
+
+        self.variant_label = QtWidgets.QLabel('Variant')
+        self.variant_label.setObjectName('gray_label')
+        self.variant_section_layout.addWidget(self.variant_label)
+
+        self.variant_controls_widget = QtWidgets.QWidget()
+        self.variant_controls_layout = QtWidgets.QHBoxLayout()
+        self.variant_controls_layout.setContentsMargins(0, 0, 0, 0)
+        self.variant_controls_layout.setSpacing(4)
+        self.variant_controls_widget.setLayout(self.variant_controls_layout)
+        self.variant_section_layout.addWidget(self.variant_controls_widget)
+
         self.add_variant_button = QtWidgets.QPushButton()
         gui_utils.application_tooltip(
             self.add_variant_button, "Create variant")
         self.add_variant_button.setFixedSize(29, 29)
         self.add_variant_button.setIcon(QtGui.QIcon(ressources._add_icon_))
         self.add_variant_button.setIconSize(QtCore.QSize(14, 14))
-        self.main_layout.addWidget(self.add_variant_button)
+        self.variant_controls_layout.addWidget(self.add_variant_button)
 
         self.variant_comboBox = gui_utils.QComboBox()
         self.variant_comboBox.setFixedWidth(150)
         gui_utils.application_tooltip(self.variant_comboBox, "Change variant")
-        self.main_layout.addWidget(self.variant_comboBox)
+        self.variant_controls_layout.addWidget(self.variant_comboBox)
 
         self.archive_variant_button = QtWidgets.QPushButton()
         gui_utils.application_tooltip(
@@ -319,13 +369,33 @@ class context_widget(QtWidgets.QFrame):
         self.archive_variant_button.setIcon(
             QtGui.QIcon(ressources._archive_icon_))
         self.archive_variant_button.setIconSize(QtCore.QSize(14, 14))
-        self.main_layout.addWidget(self.archive_variant_button)
+        self.variant_controls_layout.addWidget(self.archive_variant_button)
+
+        self.main_layout.addWidget(gui_utils.vertical_separator())
+
+        self.work_env_section_widget = QtWidgets.QWidget()
+        self.work_env_section_layout = QtWidgets.QVBoxLayout()
+        self.work_env_section_layout.setContentsMargins(0, 0, 0, 0)
+        self.work_env_section_layout.setSpacing(2)
+        self.work_env_section_widget.setLayout(self.work_env_section_layout)
+        self.main_layout.addWidget(self.work_env_section_widget)
+
+        self.work_env_label = QtWidgets.QLabel('Software')
+        self.work_env_label.setObjectName('gray_label')
+        self.work_env_section_layout.addWidget(self.work_env_label)
+
+        self.work_env_controls_widget = QtWidgets.QWidget()
+        self.work_env_controls_layout = QtWidgets.QHBoxLayout()
+        self.work_env_controls_layout.setContentsMargins(0, 0, 0, 0)
+        self.work_env_controls_layout.setSpacing(4)
+        self.work_env_controls_widget.setLayout(self.work_env_controls_layout)
+        self.work_env_section_layout.addWidget(self.work_env_controls_widget)
 
         self.work_env_comboBox = gui_utils.QComboBox()
         self.work_env_comboBox.setFixedWidth(190)
         gui_utils.application_tooltip(
             self.work_env_comboBox, "Change work environment")
-        self.main_layout.addWidget(self.work_env_comboBox)
+        self.work_env_controls_layout.addWidget(self.work_env_comboBox)
 
         self.init_work_env_button = QtWidgets.QPushButton(
             'Init work environment')
@@ -334,13 +404,48 @@ class context_widget(QtWidgets.QFrame):
         self.init_work_env_button.setVisible(0)
         gui_utils.application_tooltip(
             self.init_work_env_button, "Init work environment")
-        self.main_layout.addWidget(self.init_work_env_button)
+        self.work_env_controls_layout.addWidget(self.init_work_env_button)
+
+        self.main_layout.addWidget(gui_utils.vertical_separator())
+
+        self.work_version_extension_widget = QtWidgets.QWidget()
+        self.work_version_extension_layout = QtWidgets.QVBoxLayout()
+        self.work_version_extension_layout.setContentsMargins(0, 0, 0, 0)
+        self.work_version_extension_layout.setSpacing(2)
+        self.work_version_extension_widget.setLayout(
+            self.work_version_extension_layout)
+        self.main_layout.addWidget(self.work_version_extension_widget)
+
+        self.work_version_extension_label = QtWidgets.QLabel('Scene format')
+        self.work_version_extension_label.setObjectName('gray_label')
+        self.work_version_extension_layout.addWidget(
+            self.work_version_extension_label)
+
+        self.work_version_extension_comboBox = gui_utils.QComboBox()
+        self.work_version_extension_comboBox.setFixedWidth(150)
+        gui_utils.application_tooltip(
+            self.work_version_extension_comboBox, "Change scene extension")
+        self.work_version_extension_layout.addWidget(
+            self.work_version_extension_comboBox)
+
+        self.main_layout.addWidget(gui_utils.vertical_separator())
+
+        self.export_extension_widget = QtWidgets.QWidget()
+        self.export_extension_layout = QtWidgets.QVBoxLayout()
+        self.export_extension_layout.setContentsMargins(0, 0, 0, 0)
+        self.export_extension_layout.setSpacing(2)
+        self.export_extension_widget.setLayout(self.export_extension_layout)
+        self.main_layout.addWidget(self.export_extension_widget)
+
+        self.export_extension_label = QtWidgets.QLabel('Export format')
+        self.export_extension_label.setObjectName('gray_label')
+        self.export_extension_layout.addWidget(self.export_extension_label)
 
         self.export_extension_comboBox = gui_utils.QComboBox()
         self.export_extension_comboBox.setFixedWidth(150)
         gui_utils.application_tooltip(
             self.export_extension_comboBox, "Change export extension")
-        self.main_layout.addWidget(self.export_extension_comboBox)
+        self.export_extension_layout.addWidget(self.export_extension_comboBox)
 
         self.main_layout.addSpacerItem(QtWidgets.QSpacerItem(
             0, 0, QtWidgets.QSizePolicy.Policy.Expanding, QtWidgets.QSizePolicy.Policy.Fixed))

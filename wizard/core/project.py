@@ -78,6 +78,7 @@ from wizard.core import image
 from wizard.core import tags
 from wizard.vars import softwares_vars
 from wizard.vars import project_vars
+from wizard.vars import assets_vars
 from wizard.vars import ressources
 
 logger = logging.getLogger(__name__)
@@ -2518,7 +2519,7 @@ def modify_video_comment(video_id, comment):
     return 1
 
 
-def add_work_env(name, software_id, variant_id, export_extension=None):
+def add_work_env(name, software_id, variant_id, export_extension=None, work_version_extension=None):
     """
     Adds a new work environment to the project database.
     This function creates a new work environment entry in the database if it 
@@ -2531,6 +2532,7 @@ def add_work_env(name, software_id, variant_id, export_extension=None):
         software_id (int): The ID of the software associated with the work environment.
         variant_id (int): The ID of the variant associated with the work environment.
         export_extension (str, optional): The file extension for exports. Defaults to None.
+        work_version_extension (str, optional): The file extension for work versions. Defaults to None.
     Returns:
         int or None: The ID of the newly created work environment if successful, 
                      or None if the creation failed or the work environment already exists.
@@ -2559,6 +2561,7 @@ def add_work_env(name, software_id, variant_id, export_extension=None):
                                        'variant_id',
                                        'lock_id',
                                        'export_extension',
+                                       'work_version_extension',
                                        'work_time',
                                        'string',
                                        'software_id'),
@@ -2568,6 +2571,7 @@ def add_work_env(name, software_id, variant_id, export_extension=None):
                                           variant_id,
                                           None,
                                           export_extension,
+                                          work_version_extension,
                                           0.0,
                                           string_asset,
                                           software_id))
@@ -3270,6 +3274,31 @@ def set_work_env_extension(work_env_id, export_extension):
                                 ('id', work_env_id)):
         return
     logger.info(f'Work env export extension modified')
+    return 1
+
+
+def set_work_env_work_version_extension(work_env_id, work_version_extension):
+    """
+    Updates the work version extension for a specific work environment in the database.
+
+    Args:
+        work_env_id (int): The unique identifier of the work environment to update.
+        work_version_extension (str): The new work version extension to set for the work environment.
+
+    Returns:
+        int or None: Returns 1 if the update is successful, otherwise returns None.
+
+    Logs:
+        Logs a warning if the update fails, or an informational message if the work version extension is successfully modified.
+    """
+    if not db_utils.update_data('project',
+                                'work_envs',
+                                ('work_version_extension', work_version_extension),
+                                ('id', work_env_id)):
+        logger.warning('Work env work version extension not modified')
+        return
+    logger.info(
+        f'Work env work version extension modified to {work_version_extension}')
     return 1
 
 
@@ -4400,6 +4429,90 @@ def set_default_extension(extension_id, extension):
         logger.warning('Extension not modified')
         return
     logger.info('Extension modified')
+    return 1
+
+
+def create_work_version_extension_row(software_id, extension):
+    """
+    Adds a new work version extension row to the 'work_versions_extensions' table in the 'project' database.
+
+    Args:
+        software_id (int): The ID of the software to associate with the extension.
+        extension (str): The extension to be added.
+
+    Returns:
+        int or None: Returns 1 if the extension is successfully added, otherwise None.
+    """
+    if not db_utils.create_row('project',
+                               'work_versions_extensions',
+                               ('software_id',
+                                'extension'),
+                               (software_id,
+                                extension)):
+        logger.warning("Work version extension not added")
+        return
+    logger.info(f"Default work version extension {extension} added")
+    return 1
+
+
+def get_default_work_version_extension(software_id):
+    """
+    Retrieves the default work version file extension for a given software ID from the database.
+
+    Args:
+        software_id (int): The identifier of the software.
+
+    Returns:
+        str or None: The default work version extension if found, otherwise None.
+    """
+    extension_row = db_utils.get_row_by_column_data('project',
+                                                    'work_versions_extensions',
+                                                    ('software_id', software_id))
+    if extension_row is None or len(extension_row) < 1:
+        logger.error("Work version extension not found")
+        return
+    return extension_row[0]['extension']
+
+
+def get_default_work_version_extension_row(software_id, ignore_warning=False):
+    """
+    Retrieve the default work version extension row for a given software ID.
+
+    Args:
+        software_id (int): The software ID to filter the query.
+        ignore_warning (bool, optional): If True, suppresses the error log when no matching row is found.
+
+    Returns:
+        dict or None: The first matching extension row as a dictionary if found, otherwise None.
+    """
+    extension_row = db_utils.get_row_by_column_data('project',
+                                                    'work_versions_extensions',
+                                                    ('software_id', software_id))
+    if extension_row is None or len(extension_row) < 1:
+        if not ignore_warning:
+            logger.error("Work version extension row not found")
+        return
+    return extension_row[0]
+
+
+def set_default_work_version_extension(extension_id, extension):
+    """
+    Updates the default work version extension for a project in the database.
+
+    Args:
+        extension_id (int): The unique identifier of the extension row to be updated.
+        extension (str): The new extension value to set.
+
+    Returns:
+        int or None: Returns 1 if the update is successful, otherwise returns None.
+    """
+    if not db_utils.update_data('project',
+                                'work_versions_extensions',
+                                ('extension', extension),
+                                ('id', extension_id)):
+        logger.warning('Work version extension not modified')
+        return
+    logger.info(f'Default work version extension modified to {extension}')
     return 1
 
 
@@ -6623,6 +6736,7 @@ def init_project(project_path, project_name):
     create_export_versions_table(project_name)
     create_references_table(project_name)
     create_extensions_table(project_name)
+    create_work_versions_extensions_table(project_name)
     create_events_table(project_name)
     create_shelf_scripts_table(project_name)
     create_groups_table(project_name)
@@ -6944,6 +7058,7 @@ def create_work_envs_table(database):
         - variant_id: Integer, not null, foreign key referencing the 'variants' table.
         - lock_id: Integer, optional, representing the ID of the user who locked the work environment.
         - export_extension: Text, optional, representing the file extension for exports.
+        - work_version_extension: Text, optional, representing the file extension for work versions.
         - work_time: Real, not null, representing the total work time in hours.
         - string: Text, not null, representing a descriptive string for the work environment.
         - software_id: Integer, not null, foreign key referencing the 'softwares' table.
@@ -6970,6 +7085,7 @@ def create_work_envs_table(database):
                                         variant_id integer NOT NULL,
                                         lock_id integer,
                                         export_extension text,
+                                        work_version_extension text,
                                         work_time real NOT NULL,
                                         string text NOT NULL,
                                         software_id integer NOT NULL,
@@ -7462,6 +7578,33 @@ def create_extensions_table(database):
     if not db_utils.create_table(database, sql_cmd):
         return
     logger.info("Extensions table created")
+    return 1
+
+
+def create_work_versions_extensions_table(database):
+    """
+    Creates the 'work_versions_extensions' table in the specified database if it does not already exist.
+
+    The 'work_versions_extensions' table includes the following columns:
+        - id: Serial primary key.
+        - software_id: Integer, not null, referencing the software ID.
+        - extension: Text, not null, representing the default work version file extension for the software.
+
+    Args:
+        database: The database connection object where the table will be created.
+
+    Returns:
+        int: Returns 1 if the table is successfully created.
+        None: If the table creation fails or already exists.
+    """
+    sql_cmd = """ CREATE TABLE IF NOT EXISTS work_versions_extensions (
+                                        id serial PRIMARY KEY,
+                                        software_id integer NOT NULL,
+                                        extension text NOT NULL
+                                    );"""
+    if not db_utils.create_table(database, sql_cmd):
+        return
+    logger.info("Work versions extensions table created")
     return 1
 
 
