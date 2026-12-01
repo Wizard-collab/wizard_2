@@ -34,7 +34,6 @@ class header_widget(QtWidgets.QFrame):
     show_pywizard = pyqtSignal(object)
     show_license = pyqtSignal(object)
     show_splash_screen = pyqtSignal(object)
-    show_latest_build = pyqtSignal(object)
     show_documentation = pyqtSignal(object)
     show_video_manager = pyqtSignal(object)
     close_signal = pyqtSignal(object)
@@ -67,8 +66,6 @@ class header_widget(QtWidgets.QFrame):
             QtGui.QIcon(ressources._license_icon_), "License")
         self.whatsnew_action = self.wizard_action.addAction(
             QtGui.QIcon(ressources._whatsnew_icon_), "Splash screen")
-        self.latest_build_action = self.wizard_action.addAction(
-            QtGui.QIcon(ressources._update_icon_), "Update")
         self.wizard_action.addSeparator()
         self.quit_action = self.wizard_action.addAction("Quit")
 
@@ -126,7 +123,6 @@ class header_widget(QtWidgets.QFrame):
     def connect_functions(self):
         self.license_action.triggered.connect(self.show_license.emit)
         self.whatsnew_action.triggered.connect(self.show_splash_screen.emit)
-        self.latest_build_action.triggered.connect(self.show_latest_build.emit)
         self.quit_action.triggered.connect(self.close_signal.emit)
         self.subtask_manager_action.triggered.connect(
             self.show_subtask_manager.emit)

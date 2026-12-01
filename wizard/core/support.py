@@ -30,7 +30,6 @@
 This module provides support functionalities for the Wizard application.
 
 It includes methods to:
-- Fetch the latest build information from a remote server.
 - Send log messages to a support server with user and application details.
 - Submit user quotes to a predefined server.
 
@@ -53,38 +52,6 @@ from wizard.core import environment
 from wizard.vars import ressources
 
 logger = logging.getLogger(__name__)
-
-
-def get_latest_build():
-    """
-    Fetches the latest build information from a predefined web server URL.
-
-    This function sends a POST request to the server's "latest_build" endpoint
-    and attempts to retrieve the response in JSON format. It handles various
-    exceptions to ensure robustness in case of network issues or other errors.
-
-    Returns:
-        dict: The JSON response from the server if the request is successful.
-        None: If an exception occurs or the request fails.
-
-    Exceptions Handled:
-        - requests.Timeout: Logs an error if the connection times out.
-        - requests.ConnectionError: Logs an error if there is no network connection.
-        - Other exceptions: Logs the full traceback of the error.
-    """
-    URL = f"{ressources._web_server_url_}latest_build/"
-    try:
-        response = requests.post(URL, timeout=3)
-        return response.json()
-    except requests.Timeout:
-        logger.error('Connection timed out')
-        return
-    except requests.ConnectionError:
-        logger.error('No network connection')
-        return
-    except:
-        logger.error(str(traceback.format_exc()))
-        return
 
 
 def send_log(log, type, additionnal_message=''):

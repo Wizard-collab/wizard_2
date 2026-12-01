@@ -171,10 +171,6 @@ class user:
             Checks if the splash screen should be shown.
         set_show_splash_screen(show_splash_screen):
             Sets whether the splash screen should be shown.
-        get_show_latest_build():
-            Checks if the latest build notification should be shown.
-        set_show_latest_build(show_latest_build):
-            Sets whether the latest build notification should be shown.
         set_local_path(path):
             Sets the local path for the user.
         set_reference_auto_update_default(auto_update_default=False):
@@ -675,38 +671,6 @@ class user:
             Writes the updated preferences to persistent storage by calling `write_prefs_dic()`.
         """
         self.prefs_dic[user_vars._show_splash_screen_] = show_splash_screen
-        self.write_prefs_dic()
-
-    def get_show_latest_build(self):
-        """
-        Retrieves the user's preference for showing the latest build.
-
-        If the preference key `_show_latest_build_` is not present in the 
-        `prefs_dic` dictionary, it initializes the preference to `True` 
-        by calling `set_show_latest_build`.
-
-        Returns:
-            bool: The current value of the `_show_latest_build_` preference.
-        """
-        if user_vars._show_latest_build_ not in self.prefs_dic.keys():
-            self.set_show_latest_build(True)
-        return self.prefs_dic[user_vars._show_latest_build_]
-
-    def set_show_latest_build(self, show_latest_build):
-        """
-        Updates the user's preference for showing the latest build notification 
-        and saves the updated preferences.
-
-        Args:
-            show_latest_build (bool): A boolean value indicating whether the 
-                                      latest build notification should be shown (True) or not (False).
-
-        Side Effects:
-            - Updates the `prefs_dic` dictionary with the new preference.
-            - Persists the updated preferences to storage by calling `write_prefs_dic()`.
-
-        """
-        self.prefs_dic[user_vars._show_latest_build_] = show_latest_build
         self.write_prefs_dic()
 
     def set_local_path(self, path):

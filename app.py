@@ -132,8 +132,6 @@ class app():
         self.main_widget.init_contexts()  # Initialize application contexts
         self.loading_widget.close()  # Close the loading widget
         self.main_widget.whatsnew()  # Display "What's New" information
-        # Check if the build is the latest
-        self.main_widget.is_latest_build(force=0)
         logger.info(
             # Log the startup time
             f"Wizard start time : {str(round((time.perf_counter()-start_time), 1))}s")
