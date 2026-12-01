@@ -373,6 +373,9 @@ class user:
             int or None: Returns 1 if the team DNS is successfully set and reachable. 
                          Returns None if no team DNS is set or if the connection fails.
         """
+        # First check if there is a DNS in the environment:
+        if environment.get_team_dns():
+            return 1
         if not self.prefs_dic[user_vars._team_dns_]:
             logger.info("No team DNS set")
             return
