@@ -77,6 +77,8 @@ class user_preferences_widget(QtWidgets.QWidget):
 
 
 class general_widget(QtWidgets.QWidget):
+    show_quotes_changed = QtCore.pyqtSignal(bool)
+
     def __init__(self, parent=None):
         super(general_widget, self).__init__(parent)
         self.ignore_admin_toggle = 0
@@ -106,6 +108,11 @@ class general_widget(QtWidgets.QWidget):
         self.enable_popups_blink_checkbox.setChecked(popups_blink_enabled)
         self.keep_until_comment_checkbox.setChecked(keep_until_comment)
         self.popups_duration_spinBox.setValue(popups_duration)
+
+        show_quotes = bool(user.user().get_show_quotes())
+        self.show_quotes_checkbox.blockSignals(True)
+        self.show_quotes_checkbox.setChecked(show_quotes)
+        self.show_quotes_checkbox.blockSignals(False)
 
         app_scale = int(float(user.user().get_app_scale())*100)
         self.app_scale_spinBox.setValue(app_scale)
@@ -139,6 +146,11 @@ class general_widget(QtWidgets.QWidget):
                                         blink,
                                         popups_duration,
                                         keep_until_comment)
+
+    def apply_quotes_settings(self):
+        show_quotes = self.show_quotes_checkbox.isChecked()
+        user.user().set_show_quotes(show_quotes)
+        self.show_quotes_changed.emit(show_quotes)
 
     def apply_local_path(self):
         local_path = self.local_path_lineEdit.text()
@@ -181,6 +193,8 @@ class general_widget(QtWidgets.QWidget):
             self.apply_popups_settings)
         self.popups_duration_spinBox.valueChanged.connect(
             self.apply_popups_settings)
+        self.show_quotes_checkbox.stateChanged.connect(
+            self.apply_quotes_settings)
         self.app_scale_accept_button.clicked.connect(self.apply_app_scale)
 
     def open_explorer(self):
@@ -260,6 +274,33 @@ class general_widget(QtWidgets.QWidget):
             QtWidgets.QSpinBox.ButtonSymbols.NoButtons)
         self.popups_sublayout.addRow(QtWidgets.QLabel(
             'Duration ( seconds )'), self.popups_duration_spinBox)
+
+        self.scrollArea_layout.addWidget(gui_utils.separator())
+
+        self.quotes_frame = QtWidgets.QFrame()
+        self.quotes_frame.setSizePolicy(
+            QtWidgets.QSizePolicy.Policy.Expanding, QtWidgets.QSizePolicy.Policy.Fixed)
+        self.quotes_layout = QtWidgets.QVBoxLayout()
+        self.quotes_layout.setContentsMargins(0, 0, 0, 0)
+        self.quotes_layout.setSpacing(6)
+        self.quotes_frame.setLayout(self.quotes_layout)
+        self.scrollArea_layout.addWidget(self.quotes_frame)
+
+        self.quotes_title = QtWidgets.QLabel('Quotes')
+        self.quotes_title.setObjectName('bold_label')
+        self.quotes_layout.addWidget(self.quotes_title)
+
+        self.quotes_subwidget = QtWidgets.QWidget()
+        self.quotes_sublayout = QtWidgets.QFormLayout()
+        self.quotes_sublayout.setContentsMargins(0, 0, 0, 0)
+        self.quotes_sublayout.setSpacing(6)
+        self.quotes_subwidget.setLayout(self.quotes_sublayout)
+        self.quotes_layout.addWidget(self.quotes_subwidget)
+
+        self.show_quotes_checkbox = QtWidgets.QCheckBox()
+        self.show_quotes_checkbox.setObjectName('android_checkbox')
+        self.quotes_sublayout.addRow(QtWidgets.QLabel(
+            'Quotes enabled'), self.show_quotes_checkbox)
 
         self.scrollArea_layout.addWidget(gui_utils.separator())
 

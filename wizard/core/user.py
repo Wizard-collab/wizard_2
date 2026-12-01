@@ -183,6 +183,10 @@ class user:
             Checks if popups are enabled.
         get_popups_blink_enabled():
             Checks if popup blinking is enabled.
+        get_show_quotes():
+            Checks if quotes should be displayed.
+        set_show_quotes(show_quotes):
+            Sets whether quotes should be displayed.
         get_app_scale():
             Retrieves the application scale setting.
         set_app_scale(app_scale):
@@ -778,6 +782,28 @@ class user:
             return self.prefs_dic[user_vars._popups_settings_]['blink']
         else:
             return 1
+
+    def get_show_quotes(self):
+        """
+        Retrieve whether quotes are enabled for the user.
+
+        Returns:
+            bool or int: The value of the `_show_quotes_` setting if it exists, otherwise 1.
+        """
+        if user_vars._show_quotes_ in self.prefs_dic.keys():
+            return self.prefs_dic[user_vars._show_quotes_]
+        else:
+            return 1
+
+    def set_show_quotes(self, show_quotes):
+        """
+        Updates the user's preference for showing quotes and saves the updated preferences.
+
+        Args:
+            show_quotes (bool or int): Whether quotes should be displayed.
+        """
+        self.prefs_dic[user_vars._show_quotes_] = show_quotes
+        self.write_prefs_dic()
 
     def get_app_scale(self):
         """

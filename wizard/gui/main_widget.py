@@ -235,6 +235,8 @@ class main_widget(QtWidgets.QWidget):
             self.subtask_manager.toggle)
         self.header_widget.show_user_preferences.connect(
             self.user_preferences_widget.toggle)
+        self.user_preferences_widget.general_widget.show_quotes_changed.connect(
+            self.header_widget.quotes_widget.set_quotes_visibility)
         self.header_widget.show_quotes_manager.connect(
             self.quotes_manager.toggle)
         self.header_widget.show_project_preferences.connect(
