@@ -28,7 +28,7 @@
 
 """
 This module defines the `error_handler` class, which provides a graphical interface for handling errors in the Wizard application.
-It includes functionality to display error messages, allow users to add additional details, and send error reports to support.
+It includes functionality to display error messages.
 The module also contains a `main` function to initialize and display the error handler widget.
 
 Classes:
@@ -45,7 +45,6 @@ Dependencies:
     - sys
     - wizard.gui.app_utils
     - wizard.vars.ressources
-    - wizard.core.support
     - wizard.core.environment
 """
 
@@ -59,15 +58,13 @@ from wizard.gui import app_utils
 
 # Wizard modules
 from wizard.vars import ressources
-from wizard.core import support
 from wizard.core import environment
 
 
 class error_handler(QtWidgets.QWidget):
     """
     error_handler is a QWidget-based class that provides a graphical interface for handling errors in the Wizard application.
-    It displays the error message, allows the user to add additional details, and provides options to either close the window
-    or send the error details to support.
+    It displays the error message and provides an option to close the window.
     Attributes:
         error (str): The error message to be displayed in the error handler window.
         main_layout (QVBoxLayout): The main layout of the widget.
@@ -77,16 +74,12 @@ class error_handler(QtWidgets.QWidget):
         title_label (QLabel): A label displaying the title of the error handler.
         info_label (QLabel): A label displaying additional information about the error.
         error_label (QTextEdit): A text edit widget displaying the error message.
-        additionnal_message_field (QTextEdit): A text edit widget for the user to add additional details about the error.
         close_button (QPushButton): A button to close the error handler window.
-        send_to_support_button (QPushButton): A button to send the error details to support.
     Methods:
         __init__(error, parent=None):
             Initializes the error_handler instance with the given error message and parent widget.
         connect_functions():
             Connects the buttons to their respective functions.
-        send_to_support():
-            Sends the error details and additional message to support and closes the window.
         build_ui():
             Builds the user interface of the error handler.
         closeEvent(event):
@@ -109,12 +102,6 @@ class error_handler(QtWidgets.QWidget):
 
     def connect_functions(self):
         self.close_button.clicked.connect(self.close)
-        self.send_to_support_button.clicked.connect(self.send_to_support)
-
-    def send_to_support(self):
-        additionnal_message = self.additionnal_message_field.toPlainText()
-        support.send_log(self.error, 'crash', additionnal_message)
-        self.close()
 
     def build_ui(self):
         self.setMaximumWidth(600)
@@ -155,7 +142,7 @@ class error_handler(QtWidgets.QWidget):
         self.header_content_layout.addWidget(self.title_label)
 
         self.info_label = QtWidgets.QLabel(
-            'Please send this error to the support,\nThat way wizard will probably be more stable in the future')
+            'An unexpected error occurred.')
         self.header_content_layout.addWidget(self.info_label)
 
         self.header_content_layout.addSpacerItem(QtWidgets.QSpacerItem(
@@ -175,12 +162,6 @@ class error_handler(QtWidgets.QWidget):
             QtCore.Qt.TextInteractionFlag.TextSelectableByMouse)
         self.content_layout.addWidget(self.error_label)
 
-        self.content_layout.addWidget(
-            QtWidgets.QLabel('You can add some details :'))
-
-        self.additionnal_message_field = QtWidgets.QTextEdit()
-        self.content_layout.addWidget(self.additionnal_message_field)
-
         self.main_layout.addSpacerItem(QtWidgets.QSpacerItem(
             0, 0, QtWidgets.QSizePolicy.Policy.Fixed, QtWidgets.QSizePolicy.Policy.Expanding))
 
@@ -195,8 +176,6 @@ class error_handler(QtWidgets.QWidget):
 
         self.close_button = QtWidgets.QPushButton('Close')
         self.buttons_layout.addWidget(self.close_button)
-        self.send_to_support_button = QtWidgets.QPushButton('Send to support')
-        self.buttons_layout.addWidget(self.send_to_support_button)
 
     def closeEvent(self, event):
         QtWidgets.QApplication.closeAllWindows()

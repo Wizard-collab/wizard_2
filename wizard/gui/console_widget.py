@@ -17,7 +17,6 @@ from wizard.vars import ressources
 from wizard.gui import gui_utils
 from wizard.gui import script_editor_widget
 from wizard.gui import logging_widget
-from wizard.gui import submit_log_widget
 
 logger = logging.getLogger(__name__)
 
@@ -148,8 +147,6 @@ class console_widget(QtWidgets.QWidget):
             self.menu_bar, "Console")
         self.clear_console_action = self.console_action.addAction(
             QtGui.QIcon(ressources._archive_icon_), "Clear")
-        self.send_to_support_action = self.console_action.addAction(
-            QtGui.QIcon(ressources._send_icon_), "Send to support")
 
         self.script_action = gui_utils.add_menu_to_menu_bar(
             self.menu_bar, "Script")
@@ -174,7 +171,6 @@ class console_widget(QtWidgets.QWidget):
         self.exec_sc.activated.connect(self.execute_script)
 
         self.clear_console_action.triggered.connect(self.console_viewer.clear)
-        self.send_to_support_action.triggered.connect(self.send_to_support)
 
         self.execute_action.triggered.connect(self.execute_script)
         self.clear_script_action.triggered.connect(
@@ -182,12 +178,6 @@ class console_widget(QtWidgets.QWidget):
 
         sys.stdout.stdout_signal.connect(self.handle_stdout)
         sys.stderr.stderr_signal.connect(self.handle_stderr)
-
-    def send_to_support(self):
-        log = self.console_viewer.toPlainText()
-        self.submit_log_widget = submit_log_widget.submit_log_widget(
-            log, 'console')
-        self.submit_log_widget.show()
 
     def execute_script(self):
         data = self.script_editor_widget.selectedText()

@@ -15,7 +15,6 @@ import logging
 # Wizard gui modules
 from wizard.gui import gui_utils
 from wizard.gui import gui_server
-from wizard.gui import submit_log_widget
 
 # Wizard modules
 from wizard.core import socket_utils
@@ -207,26 +206,6 @@ class subtask_manager(QtWidgets.QWidget):
                 continue
             self.tasks_ids[process_id]['thread'].kill()
 
-    def send_to_support(self):
-        selection = self.list_view.selectedItems()
-        if len(selection) != 1:
-            return
-        process_id = selection[0].process_id
-        if process_id not in self.tasks_ids.keys():
-            return
-        log_file = self.tasks_ids[process_id]['thread'].log_file
-        if not log_file:
-            logger.warning("Log file is available only when task is closed")
-            return
-        if not path_utils.isfile(log_file):
-            logger.warning(f"{log_file} not found")
-            return
-        with open(log_file, 'r') as f:
-            data = f.read()
-        self.submit_log_widget = submit_log_widget.submit_log_widget(
-            data, 'subtask')
-        self.submit_log_widget.show()
-
     def refresh(self):
         if len(self.tasks_ids) == 0:
             self.list_view.setVisible(0)
@@ -310,15 +289,11 @@ class subtask_manager(QtWidgets.QWidget):
         selection = self.list_view.selectedItems()
         kill_action = None
         remove_action = None
-        submit_log_action = None
         if len(selection) >= 1:
             kill_action = menu.addAction(QtGui.QIcon(
                 ressources._kill_task_icon_), 'Kill selected task(s)')
             remove_action = menu.addAction(QtGui.QIcon(
                 ressources._archive_icon_), 'Remove selected task(s)')
-        if len(selection) == 1:
-            submit_log_action = menu.addAction(QtGui.QIcon(
-                ressources._send_icon_), 'Submit to support')
         pos = QtGui.QCursor().pos()
         action = menu.exec(pos)
         if action is None:
@@ -327,8 +302,6 @@ class subtask_manager(QtWidgets.QWidget):
             self.kill_tasks()
         elif action == remove_action:
             self.remove_tasks()
-        elif action == submit_log_action:
-            self.send_to_support()
 
 
 class subtask_tree_item(QtWidgets.QTreeWidgetItem):

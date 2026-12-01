@@ -30,7 +30,6 @@
 This module provides support functionalities for the Wizard application.
 
 It includes methods to:
-- Send log messages to a support server with user and application details.
 - Submit user quotes to a predefined server.
 
 The module handles network-related exceptions and logs errors or success messages
@@ -38,7 +37,7 @@ to ensure robustness and traceability.
 
 Dependencies:
 - Python modules: requests, traceback, logging
-- Wizard modules: application, environment, ressources
+- Wizard modules: environment, ressources
 """
 
 # Python modules
@@ -47,64 +46,10 @@ import traceback
 import logging
 
 # Wizard modules
-from wizard.core import application
 from wizard.core import environment
 from wizard.vars import ressources
 
 logger = logging.getLogger(__name__)
-
-
-def send_log(log, type, additionnal_message=''):
-    """
-    Sends a log message along with additional information to a remote support server.
-
-    Args:
-        log (str): The log message to be sent.
-        type (str): The type/category of the log (e.g., error, info, warning).
-        additionnal_message (str, optional): An additional message provided by the user. 
-            Defaults to 'No message from user' if not specified.
-
-    Raises:
-        requests.Timeout: If the connection to the server times out.
-        requests.ConnectionError: If there is no network connection.
-        Exception: For any other unexpected errors.
-
-    Notes:
-        - The function gathers user, project, repository, and application version information 
-          to include in the log submission.
-        - Logs are sent as a POST request to a predefined support server URL.
-        - Logs the success or failure of the submission process.
-    """
-    URL = f"{ressources._web_server_url_}support/"
-    contact_dic = dict()
-    contact_dic['username'] = environment.get_user()
-    contact_dic['project'] = environment.get_project_name()
-    contact_dic['repository'] = environment.get_repository()
-    contact_dic['log'] = log
-    if additionnal_message == '':
-        additionnal_message = 'No message from user'
-    contact_dic['additionnal_message'] = additionnal_message
-    version_dic = application.get_version()
-    contact_dic['wizard_version'] = f"{version_dic['MAJOR']}.{version_dic['MINOR']}.{version_dic['PATCH']}.{version_dic['builds']}"
-    contact_dic['user_email'] = environment.get_user_email()
-    contact_dic['type'] = type
-    try:
-        response = requests.post(URL, data=contact_dic)
-        success = response.json()
-        if success:
-            logger.info("Log successfully submitted")
-        else:
-            logger.info(
-                "Can't submit log, server error\nPlease contact the administrator")
-    except requests.Timeout:
-        logger.error('Connection timed out')
-        return
-    except requests.ConnectionError:
-        logger.error('No network connection')
-        return
-    except:
-        logger.error(str(traceback.format_exc()))
-        return
 
 
 def send_quote(quote):
