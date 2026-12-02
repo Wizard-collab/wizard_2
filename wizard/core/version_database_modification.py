@@ -35,6 +35,7 @@ from wizard.core import project
 from wizard.core import db_utils
 from wizard.core import environment
 from wizard.vars import assets_vars
+from wizard.vars import softwares_vars
 
 logger = logging.getLogger(__name__)
 
@@ -42,6 +43,7 @@ logger = logging.getLogger(__name__)
 def main():
     add_repository_settings_table()
     add_work_version_extension_to_work_envs()
+    replace_blender_file_commands()
 
 
 def add_repository_settings_table():
@@ -76,3 +78,11 @@ def add_work_version_extension_to_work_envs():
             default_ext = assets_vars._work_versions_extensions_dic_[
                 software_name][0]
             project.create_work_version_extension_row(software_id, default_ext)
+
+
+def replace_blender_file_commands():
+    blender_id = project.get_software_data_by_name('blender', 'id')
+    project.set_software_file_command(
+        blender_id, softwares_vars._file_command_['blender'])
+    project.set_software_batch_file_command(
+        blender_id, softwares_vars._batch_file_command_['blender'])

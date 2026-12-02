@@ -3,6 +3,7 @@
 # Contact: contact@leobrunel.com
 
 # Python modules
+import bpy
 import sys
 import os
 
@@ -16,6 +17,7 @@ if pythonpath_env:  # noqa
 from blender_wizard import wizard_tools
 from blender_wizard import wizard_menu
 from blender_wizard import wizard_venv
+import wizard_communicate
 
 wizard_venv.ensure_venv()
 try:
@@ -24,4 +26,10 @@ except Exception as e:
     print(f"Error occurred while installing PySide6: {e}")
 
 wizard_menu.register()
+
+version_id = os.getenv("wizard_version_id")
+file = wizard_communicate.get_file(version_id)
+if os.path.isfile(file):
+    bpy.ops.wm.open_mainfile(filepath=file, load_ui=False)
+
 wizard_tools.trigger_after_scene_openning_hook()

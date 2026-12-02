@@ -4258,6 +4258,90 @@ def set_software_additionnal_env(software_id, env_dic):
     return 1
 
 
+def set_software_file_command(software_id, command):
+    """
+    Updates the file command for a specific software in the database.
+
+    Args:
+        software_id (int): The unique identifier of the software to update.
+        command (str): The command to execute when a file is provided.
+
+    Returns:
+        int or None: Returns 1 if the update was successful, otherwise None.
+    """
+    if not db_utils.update_data('project',
+                                'softwares',
+                                ('file_command', command),
+                                ('id', software_id)):
+        logger.warning('Software file command NOT modified')
+        return
+    logger.info('Software file command modified')
+    return 1
+
+
+def set_software_no_file_command(software_id, command):
+    """
+    Updates the no-file command for a specific software in the database.
+
+    Args:
+        software_id (int): The unique identifier of the software to update.
+        command (str): The command to execute when no file is provided.
+
+    Returns:
+        int or None: Returns 1 if the update was successful, otherwise None.
+    """
+    if not db_utils.update_data('project',
+                                'softwares',
+                                ('no_file_command', command),
+                                ('id', software_id)):
+        logger.warning('Software no file command NOT modified')
+        return
+    logger.info('Software no file command modified')
+    return 1
+
+
+def set_software_batch_file_command(software_id, command):
+    """
+    Updates the batch file command for a specific software in the database.
+
+    Args:
+        software_id (int): The unique identifier of the software to update.
+        command (str): The batch command to execute when a file is provided.
+
+    Returns:
+        int or None: Returns 1 if the update was successful, otherwise None.
+    """
+    if not db_utils.update_data('project',
+                                'softwares',
+                                ('batch_file_command', command),
+                                ('id', software_id)):
+        logger.warning('Software batch file command NOT modified')
+        return
+    logger.info('Software batch file command modified')
+    return 1
+
+
+def set_software_batch_no_file_command(software_id, command):
+    """
+    Updates the batch no-file command for a specific software in the database.
+
+    Args:
+        software_id (int): The unique identifier of the software to update.
+        command (str): The batch command to execute when no file is provided.
+
+    Returns:
+        int or None: Returns 1 if the update was successful, otherwise None.
+    """
+    if not db_utils.update_data('project',
+                                'softwares',
+                                ('batch_no_file_command', command),
+                                ('id', software_id)):
+        logger.warning('Software batch no file command NOT modified')
+        return
+    logger.info('Software batch no file command modified')
+    return 1
+
+
 def get_software_data(software_id, column='*'):
     """
     Retrieve software data from the 'softwares' table in the 'project' database.
@@ -6275,6 +6359,7 @@ def delete_tag_group(group_name):
         return
     logger.info(f"{group_name} deleted")
 
+
 def remove_user_from_tag_group(group_name, user_id):
     """
     Removes a specified user from a tag group.
@@ -6310,6 +6395,7 @@ def remove_user_from_tag_group(group_name, user_id):
                             ('user_ids', json.dumps(user_ids)),
                             ('id', tag_group_row['id'])):
         logger.info(f"{user_name} removed from {group_name} tag group.")
+
 
 def add_user_to_tag_group(group_name, user_name):
     """

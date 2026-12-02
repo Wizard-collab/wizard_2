@@ -94,7 +94,7 @@ _file_command_[_nuke_] = f'"{_executable_key_}" --nukex "{_file_key_}"'
 _file_command_[
     _houdini_] = f'"{_executable_key_}" "{_file_key_}" waitforui "{_script_key_}" '
 _file_command_[
-    _blender_] = f'"{_executable_key_}" "{_file_key_}" --python "{_script_key_}"'
+    _blender_] = f'"{_executable_key_}" --python "{_script_key_}"'
 
 _no_file_command_ = dict()
 _no_file_command_[_maya_] = f'"{_executable_key_}" -script "{_script_key_}"'
@@ -122,7 +122,7 @@ _batch_file_command_[
 _batch_file_command_[
     _houdini_] = f'"{_executable_key_}" "{_file_key_}" "{_script_key_}" '
 _batch_file_command_[
-    _blender_] = f'"{_executable_key_}" "{_file_key_}" -b --python "{_script_key_}"'
+    _blender_] = f'"{_executable_key_}" -b --python "{_script_key_}"'
 
 _batch_no_file_command_ = dict()
 _batch_no_file_command_[

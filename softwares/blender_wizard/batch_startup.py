@@ -10,6 +10,7 @@ import os
 import logging
 import json
 import sys
+import bpy
 
 # Ensure PYTHONPATH environment variable paths are added to sys.path
 pythonpath_env = os.getenv('PYTHONPATH')  # noqa
@@ -30,8 +31,15 @@ from blender_wizard.export import modeling
 from blender_wizard import wizard_video
 from blender_wizard import wizard_tools
 from blender_wizard import wizard_plugin
+import wizard_communicate
 
 logger = logging.getLogger('batch_startup')
+
+version_id = os.getenv("wizard_version_id")
+file = wizard_communicate.get_file(version_id)
+if os.path.isfile(file):
+    bpy.ops.wm.open_mainfile(filepath=file, load_ui=False)
+
 wizard_tools.trigger_after_scene_openning_hook()
 
 
