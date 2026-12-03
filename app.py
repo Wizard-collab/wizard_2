@@ -103,6 +103,9 @@ class app():
         app_utils.init_psql_dns(self, change_psql)  # Initialize PostgreSQL DNS
         # Initialize the repository
         app_utils.init_repository(self, change_repo)
+
+        version_database_modification.token_migration()
+
         app_utils.init_user(self, log_user)  # Initialize user settings
         app_utils.init_project(self, project_manager)  # Initialize the project
         app_utils.init_OCIO()  # Initialize OpenColorIO configuration

@@ -415,6 +415,9 @@ def encrypt_string(string):
     pwdhash = binascii.hexlify(pwdhash)
     return (salt + pwdhash).decode('ascii')
 
+def hash_session_token(token):
+    # Deterministic hash of the token using SHA-256
+    return hashlib.sha256(token.encode("utf-8")).hexdigest()
 
 def decrypt_string(stored_string, provided_string):
     """

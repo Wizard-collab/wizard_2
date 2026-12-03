@@ -139,7 +139,6 @@ def init_repository(app, change_repo=False):
                     user.user().set_repository(repository_name)
 
     db_core.db_access_singleton().set_repository(environment.get_repository())
-    repository.add_ip_user()
     return 1
 
 

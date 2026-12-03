@@ -65,7 +65,6 @@ class repository:
         - projects(): Retrieves a list of project names.
         - create_project(): Creates a new project with specified parameters.
         - users(): Retrieves a list of user names from the repository.
-        - flush_ips(): Clears or resets stored IP addresses in the repository.
         - create_user(): Creates a new user in the system.
         - upgrade_user_privilege(): Upgrades a user's privilege level to administrator.
         - downgrade_user_privilege(): Downgrades a user's privilege level.
@@ -122,18 +121,6 @@ class repository:
         """
         return core.repository.get_user_names_list()
 
-    def flush_ips(self):
-        """
-        Flushes the IPs stored in the core repository.
-
-        This method calls the `flush_ips` function from the `core.repository` module
-        to clear or reset the stored IP addresses.
-
-        Returns:
-            The result of the `core.repository.flush_ips()` call, which may vary
-            depending on the implementation of the repository.
-        """
-        return core.repository.flush_ips()
 
     def create_user(self, user_name, user_password, email, administrator_pass=''):
         """

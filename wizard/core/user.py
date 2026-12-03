@@ -65,6 +65,7 @@ from wizard.core import repository
 from wizard.core import db_core
 from wizard.core import db_utils
 from wizard.core import team_client
+from wizard.core import session_token
 
 logger = logging.getLogger(__name__)
 
@@ -1126,7 +1127,6 @@ def log_user(user_name, password):
         - An info message when the user successfully signs in.
 
     Side Effects:
-        - Updates the current IP data for the user in the repository.
         - Builds the user's environment using the provided user data.
     """
     if user_name not in repository.get_user_names_list():
@@ -1137,7 +1137,8 @@ def log_user(user_name, password):
                                 password):
         logger.warning(f'Wrong password for {user_name}')
         return
-    repository.update_current_ip_data('user_id', user_row['id'])
+    session_token.store_user_id_with_session_token(user_row['id'])
+    session_token.store_project_id_with_session_token(None)
     environment.build_user_env(user_row)
     logger.info(f'{user_name} signed in')
     return 1
@@ -1151,7 +1152,8 @@ def disconnect_user():
     This function is typically used to log out a user or clear their 
     session data.
     """
-    repository.update_current_ip_data('user_id', None)
+    session_token.store_user_id_with_session_token(None)
+    session_token.store_project_id_with_session_token(None)
     logger.info('You are now disconnected')
 
 
@@ -1161,7 +1163,7 @@ def get_user():
     if a valid user ID is found.
 
     This function performs the following steps:
-    1. Fetches the current user's ID using the repository's `get_current_ip_data` method.
+    1. Check if an automatic user is activated.
     2. If no user ID is found, the function returns without performing further actions.
     3. If a user ID is found, it retrieves the user's data using the repository's `get_user_data` method.
     4. Builds the user's environment using the `environment.build_user_env` method with the retrieved user data.
@@ -1185,8 +1187,9 @@ def get_user():
                 return
             user_id = repository.get_user_row_by_name(
                 current_computer_user, column="id", trigger_error=False)
+        session_token.store_user_id_with_session_token(user_id)
     else:
-        user_id = repository.get_current_ip_data('user_id')
+        user_id = session_token.get_user_id_from_session_token()
     if not user_id:
         return
     environment.build_user_env(user_row=repository.get_user_data(user_id))
@@ -1219,7 +1222,7 @@ def log_project(project_name, password, wait_for_restart=False):
                                 password):
         logger.warning(f'Wrong password for {project_name}')
         return
-    repository.update_current_ip_data('project_id', project_row['id'])
+    session_token.store_project_id_with_session_token(project_row['id'])
     logger.info(f'Successfully signed in {project_name} project')
     if not wait_for_restart:
         environment.build_project_env(
@@ -1258,7 +1261,8 @@ def log_project_without_cred(project_name):
         logger.error(f"{project_name} doesn't exists")
         return
     project_row = repository.get_project_row_by_name(project_name)
-    repository.update_current_ip_data('project_id', project_row['id'])
+    
+    session_token.store_project_id_with_session_token(project_row['id'])
     environment.build_project_env(project_name, project_row['project_path'])
     db_utils.modify_db_name('project', project_name)
     logger.info(f'Successfully signed in {project_name} project')
@@ -1275,7 +1279,7 @@ def disconnect_project():
     This function is typically used to clear the association with the current 
     project in the system.
     """
-    repository.update_current_ip_data('project_id', None)
+    session_token.store_project_id_with_session_token(None)
     logger.info('Successfully disconnect from project')
 
 
@@ -1291,7 +1295,7 @@ def get_project():
         int or None: Returns 1 if the project environment is successfully built,
         otherwise returns None if no project ID is found.
     """
-    project_id = repository.get_current_ip_data('project_id')
+    project_id = session_token.get_project_id_from_session_token()
     if not project_id:
         return
     project_row = repository.get_project_row(project_id)
