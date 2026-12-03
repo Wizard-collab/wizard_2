@@ -1492,159 +1492,144 @@ def get_user_quotes(column='*'):
     return db_utils.get_row_by_column_data('repository', 'quotes', ('creation_user', environment.get_user()))
 
 
-def get_ips(column='*'):
+def store_session_token(hashed_token, user_id=None, project_id=None):
     """
-    Retrieve rows from the 'ips_wrap' table in the 'repository' database.
+    Stores a session token in the 'session_tokens' table of the 'repository' database.
 
     Args:
-        column (str): The column(s) to retrieve. Defaults to '*' to select all columns.
-
+        hashed_token (str): The hashed session token to be stored.
+        user_id (int): The ID of the user associated with the session token.
+        project_id (int, optional): The ID of the project associated with the session token.
+    
     Returns:
-        list: A list of rows retrieved from the specified table and column(s).
+        None: The function does not return a value. It logs an error if the token cannot be stored,
+        and logs a debug message upon successful storage.
+
     """
-    return db_utils.get_rows('repository', 'ips_wrap', column)
 
-
-def add_ip_user():
-    """
-    Adds the current machine's IP address to the 'ips_wrap' table in the 'repository' database
-    if it is not already present.
-
-    The function retrieves the current machine's IP address and checks if it exists in the list
-    of IPs retrieved from the database. If the IP is not found, it attempts to create a new row
-    in the 'ips_wrap' table with the IP address and default values for 'user_id' and 'project_id'.
-    Logs a debug message if the IP is successfully added.
-
-    Returns:
-        int or None: Returns 1 if the IP is successfully added, otherwise returns None.
-    """
-    ip = socket.gethostbyname(socket.gethostname())
-    ip_rows = get_ips('ip')
-    if not ip_rows:
-        ip_rows = []
-    if ip in ip_rows:
-        return
     if not db_utils.create_row('repository',
-                               'ips_wrap',
-                               ('ip', 'user_id', 'project_id'),
-                               (ip, None, None)):
+                               'session_tokens',
+                               ('token', 'user_id', 'project_id', 'creation_time'),
+                               (hashed_token, user_id, project_id, time.time())):
+        logger.error("Failed to store session token")
         return
-    logger.debug("Machine ip added to ips wrap table")
-    return 1
+    logger.debug("Session token stored successfully")
 
-
-def flush_ips():
+def delete_session_token(hashed_token):
     """
-    Removes all IP addresses from the 'ips_wrap' table in the repository.
-
-    This function performs the following steps:
-    - Checks if the current user has administrator privileges.
-    - Deletes all rows from the 'ips_wrap' table in the 'repository' database.
-    - Logs an informational message upon successful deletion.
-
-    Returns:
-        int or None: Returns 1 if the operation is successful, otherwise None.
-
-    Notes:
-        - If the user is not an administrator, the function exits without performing any action.
-        - If the deletion operation fails, the function exits without further action.
-    """
-    if not is_admin():
-        return
-    if not db_utils.delete_rows('repository', 'ips_wrap'):
-        return
-    logger.info("All users ip removed")
-    return 1
-
-
-def flush_user_ip():
-    """
-    Removes the current machine's IP address from the 'ips_wrap' table in the 'repository' database
-    if it exists.
-
-    This function retrieves the current machine's IP address and checks if it is present in the
-    list of IPs fetched from the database. If the IP address is found, it attempts to delete the
-    corresponding row from the 'ips_wrap' table. Logs a debug message upon successful deletion.
-
-    Returns:
-        int: Returns 1 if the IP address was successfully removed, otherwise None.
-    """
-    ip = socket.gethostbyname(socket.gethostname())
-    ip_rows = get_ips('ip')
-    if not ip_rows:
-        ip_rows = []
-    if ip not in ip_rows:
-        return
-    if not db_utils.delete_row('repository',
-                               'ips_wrap',
-                               ip, 'ip'):
-        return
-    logger.debug("Machine ip removed from ips wrap table")
-    return 1
-
-
-def update_current_ip_data(column, data):
-    """
-    Updates the current IP data in the 'repository' database table.
-
-    This function retrieves the current machine's IP address and updates the 
-    specified column with the provided data in the 'ips_wrap' table of the 
-    'repository' database. If the column being updated is 'user_id', it also 
-    triggers the `unlog_project` function.
+    Deletes a session token from the 'session_tokens' table in the 'repository' database.
 
     Args:
-        column (str): The name of the column to update.
-        data (Any): The data to be set in the specified column.
+        hashed_token (str): The hashed session token to be deleted.
+    """
+    if not db_utils.delete_row('repository', 'session_tokens', hashed_token, 'token'):
+        logger.error("Failed to delete session token")
+        return
+    logger.debug("Session token deleted successfully")
+
+def get_all_session_tokens(column='*'):
+    """
+    Retrieves all session tokens from the 'session_tokens' table in the 'repository' database.
+
+    Args:
+        column (str): The specific column(s) to retrieve. Defaults to '*' (all columns).
+    """
+    return db_utils.get_rows('repository', 'session_tokens', column)
+
+def flush_session_tokens():
+    """
+    Clears all session tokens from the 'session_tokens' table in the 'repository' database.
 
     Returns:
-        int or None: Returns 1 if the column is not 'user_id' and the update 
-        is successful. Returns the result of `unlog_project` if the column is 
-        'user_id'. Returns None if the update fails.
-
-    Logs:
-        Logs a debug message if the IP wrap data is successfully updated.
-
-    Note:
-        - The function relies on `socket.gethostbyname` and `socket.gethostname` 
-          to determine the current machine's IP address.
-        - The `db_utils.update_data` function is used to perform the database update.
+        bool: True if the operation was successful, False otherwise.
     """
-    ip = socket.gethostbyname(socket.gethostname())
-    if not db_utils.update_data('repository',
-                                'ips_wrap',
-                                (column, data),
-                                ('ip', ip)):
-        return
-    logger.debug("Ip wrap data updated")
-    if column != 'user_id':
-        return 1
-    return unlog_project()
+    return db_utils.delete_rows('repository', 'session_tokens')
 
-
-def unlog_project():
+def get_user_id_from_session_token(hashed_token):
     """
-    Unlogs the current project by clearing the associated project ID for the 
-    current machine's IP address in the 'repository' database table.
+    Retrieves the user ID associated with a given session token from the 'session_tokens' table.
 
-    This function retrieves the current machine's IP address and updates the 
-    'repository' table to set the 'project_id' to None for the corresponding 
-    IP address. If the update is successful, it logs a debug message indicating 
-    that the project has been unlogged and returns 1. If the update fails, the 
-    function simply returns without performing any further actions.
+    Args:
+        hashed_token (str): The hashed session token to look up.
 
     Returns:
-        int or None: Returns 1 if the project was successfully unlogged, 
-        otherwise returns None.
+        int or None: The user ID associated with the session token if found, otherwise None.
     """
-    ip = socket.gethostbyname(socket.gethostname())
-    if not db_utils.update_data('repository',
-                                'ips_wrap',
-                                ('project_id', None),
-                                ('ip', ip)):
-        return
-    logger.debug("Project unlogged")
-    return 1
+    token_row = db_utils.get_row_by_column_data('repository',
+                                                'session_tokens',
+                                                ('token', hashed_token),
+                                                'user_id')
+    if token_row is None or len(token_row) < 1:
+        logger.info("Session token not found")
+        return None
+    return token_row[0]
 
+def get_project_id_from_session_token(hashed_token):
+    """
+    Retrieves the project ID associated with a given session token from the 'session_tokens' table.
+
+    Args:
+        hashed_token (str): The hashed session token to look up.
+
+    Returns:
+        int or None: The project ID associated with the session token if found, otherwise None.
+    """
+    token_row = db_utils.get_row_by_column_data('repository',
+                                                'session_tokens',
+                                                ('token', hashed_token),
+                                                'project_id')
+    if token_row is None or len(token_row) < 1:
+        logger.info("Session token not found")
+        return None
+    return token_row[0]
+
+def store_project_id_with_session_token(hashed_token, project_id):
+    """
+    Updates the project ID associated with a given session token in the 'session_tokens' table.
+
+    Args:
+        hashed_token (str): The hashed session token to update.
+        project_id (int): The new project ID to associate with the session token.
+
+    Returns:
+        bool: True if the update was successful, False otherwise.
+    """
+    return db_utils.update_data('repository',
+                                'session_tokens',
+                                ('project_id', project_id),
+                                ('token', hashed_token))
+
+def store_user_id_with_session_token(hashed_token, user_id):
+    """
+    Updates the user ID associated with a given session token in the 'session_tokens' table.
+
+    Args:
+        hashed_token (str): The hashed session token to update.
+        user_id (int): The new user ID to associate with the session token.
+
+    Returns:
+        bool: True if the update was successful, False otherwise.
+    """
+    return db_utils.update_data('repository',
+                                'session_tokens',
+                                ('user_id', user_id),
+                                ('token', hashed_token))
+
+def get_session_token_data(hashed_token):
+    """
+    Retrieves data for a given session token from the 'session_tokens' table in the 'repository' database.
+
+    Args:
+        hashed_token (str): The hashed session token to check for existence.
+
+    Returns:
+        dict or None: A dictionary containing the session token data if found, otherwise None.
+    """
+    token_row = db_utils.get_row_by_column_data('repository',
+                                                'session_tokens',
+                                                ('token', hashed_token),
+                                                '*')
+    return token_row[0] if token_row else None
 
 def add_attack_event(user, destination_user, artefact):
     """
@@ -1797,32 +1782,6 @@ def add_artefact_stock(artefact):
                                 ('artefact', artefact))
 
 
-def get_current_ip_data(column='*'):
-    """
-    Retrieve data for the current machine's IP address from the 'repository' database.
-
-    Args:
-        column (str): The column(s) to retrieve from the database. Defaults to '*', 
-                      which retrieves all columns.
-
-    Returns:
-        dict or None: A dictionary containing the data for the current IP address if found, 
-                      otherwise None.
-
-    Logs:
-        Logs an error message if the IP address is not found in the database.
-    """
-    ip = socket.gethostbyname(socket.gethostname())
-    ip_rows = db_utils.get_row_by_column_data('repository',
-                                              'ips_wrap',
-                                              ('ip', ip),
-                                              column)
-    if ip_rows is None or len(ip_rows) < 1:
-        logger.error("Ip not found")
-        return
-    return ip_rows[0]
-
-
 def init_repository(admin_password, admin_email):
     """
     Initializes the repository by performing the following actions:
@@ -1894,7 +1853,7 @@ def create_repository_database():
     create_settings_table()
     create_users_table()
     create_projects_table()
-    create_ip_wrap_table()
+    create_session_token_table()
     create_quotes_table()
     create_attack_events_table()
     create_artefacts_table()
@@ -2112,13 +2071,13 @@ def create_projects_table():
     return 1
 
 
-def create_ip_wrap_table():
+def create_session_token_table():
     """
-    Creates the 'ips_wrap' table in the database if it does not already exist.
+    Creates the 'session_tokens' table in the database if it does not already exist.
 
     The table includes the following columns:
         - id: A serial primary key.
-        - ip: A unique text field for storing IP addresses.
+        - token: A unique text field for storing session tokens.
         - user_id: An integer referencing the 'id' column in the 'users' table.
         - project_id: An integer referencing the 'id' column in the 'projects' table.
 
@@ -2131,17 +2090,18 @@ def create_ip_wrap_table():
     Returns:
         int: Returns 1 if the table is successfully created, otherwise returns None.
     """
-    sql_cmd = """ CREATE TABLE IF NOT EXISTS ips_wrap (
+    sql_cmd = """ CREATE TABLE IF NOT EXISTS session_tokens (
                                         id serial PRIMARY KEY,
-                                        ip text NOT NULL UNIQUE,
+                                        token text NOT NULL UNIQUE,
                                         user_id integer,
                                         project_id integer,
+                                        creation_time double precision NOT NULL,
                                         FOREIGN KEY (user_id) REFERENCES users (id),
                                         FOREIGN KEY (project_id) REFERENCES projects (id)
                                     );"""
     if not db_utils.create_table(environment.get_repository(), sql_cmd):
         return
-    logger.info("Ips wrap table created")
+    logger.info("Session tokens table created")
     return 1
 
 

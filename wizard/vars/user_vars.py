@@ -49,6 +49,7 @@ _data_collect_file_ = path_utils.join(_user_path_, 'data_collect.json')
 _subtasks_logs_ = path_utils.join(_user_path_, 'subtasks_logs')
 _script_path_ = path_utils.join(_user_path_, 'script')
 _icons_path_ = path_utils.join(_user_path_, 'icons')
+_session_token_file_ = path_utils.join(_user_path_, 'session_token.txt')
 _session_file_ = path_utils.join(_script_path_, 'session.py')
 
 

@@ -44,6 +44,7 @@ def main():
     add_repository_settings_table()
     add_work_version_extension_to_work_envs()
     replace_blender_file_commands()
+    token_migration()
 
 
 def add_repository_settings_table():
@@ -86,3 +87,11 @@ def replace_blender_file_commands():
         blender_id, softwares_vars._file_command_['blender'])
     project.set_software_batch_file_command(
         blender_id, softwares_vars._batch_file_command_['blender'])
+
+def token_migration():
+    """
+    This function is responsible for creating the 'session_tokens' table in the database.
+    It checks if the table already exists, and if not, it creates it with the specified schema.
+    The table includes columns for id, token, user_id, and project_id, with appropriate constraints.
+    """
+    repository.create_session_token_table()
