@@ -4,6 +4,8 @@
 
 # Python modules
 import os
+import logging
+import re
 
 # Blender modules
 import bpy
@@ -24,30 +26,35 @@ def get_blender_material(mat_name, update):
                      get_input(BSDF_node, "Base Color"))
         diffuse_texture_node.location = [-340.0, 300.0]
         diffuse_texture_node.name = "Wizard Diffuse Texture"
+        diffuse_texture_node.label = "Wizard Diffuse Texture"
 
         roughness_texture_node = nt.nodes.new('ShaderNodeTexImage')
         nt.links.new(get_output(roughness_texture_node, 'Color'),
                      get_input(BSDF_node, "Roughness"))
         roughness_texture_node.location = [-340.0, 0.0]
         roughness_texture_node.name = "Wizard Roughness Texture"
+        roughness_texture_node.label = "Wizard Roughness Texture"
 
         metallic_texture_node = nt.nodes.new('ShaderNodeTexImage')
         nt.links.new(get_output(metallic_texture_node, 'Color'),
                      get_input(BSDF_node, "Metallic"))
         metallic_texture_node.location = [-340.0, -300.0]
         metallic_texture_node.name = "Wizard Metallic Texture"
+        metallic_texture_node.label = "Wizard Metallic Texture"
 
         normal_map_node = nt.nodes.new('ShaderNodeNormalMap')
         nt.links.new(get_output(normal_map_node, 'Normal'),
                      get_input(BSDF_node, "Normal"))
         normal_map_node.location = [-340.0, -600.0]
         normal_map_node.name = "Wizard Normal Map"
+        normal_map_node.label = "Wizard Normal Map"
 
         normal_texture_node = nt.nodes.new('ShaderNodeTexImage')
         nt.links.new(get_output(normal_texture_node, 'Color'),
                      get_input(normal_map_node, "Color"))
         normal_texture_node.location = [-650.0, -600.0]
         normal_texture_node.name = "Wizard Normal Texture"
+        normal_texture_node.label = "Wizard Normal Texture"
 
         displacement_node = nt.nodes.new('ShaderNodeDisplacement')
         nt.links.new(get_output(displacement_node, 'Displacement'),
@@ -56,6 +63,7 @@ def get_blender_material(mat_name, update):
         displacement_node.inputs[1].default_value = 0.0
         displacement_node.inputs[2].default_value = 0.01
         displacement_node.name = "Wizard Displacement"
+        displacement_node.label = "Wizard Displacement"
         material.displacement_method = 'BOTH'
 
         displacement_texture_node = nt.nodes.new('ShaderNodeTexImage')
@@ -63,6 +71,7 @@ def get_blender_material(mat_name, update):
                      get_input(displacement_node, "Height"))
         displacement_texture_node.location = [280.0, 200.0]
         displacement_texture_node.name = "Wizard Displacement Texture"
+        displacement_texture_node.label = "Wizard Displacement Texture"
 
     elif (mat_name in bpy.data.materials) and update:
         material = bpy.data.materials[mat_name]
@@ -86,25 +95,32 @@ def get_output(node, socket_identifier):
 
 
 def find_image(full_name):
-    for image_name in bpy.data.images.keys():
-        if full_name.split('.')[0] in image_name:
-            return bpy.data.images[image_name]
+    texture_stem = get_texture_stem(full_name)
+    for image in bpy.data.images:
+        if get_texture_stem(image.name) == texture_stem:
+            return image
+
+
+def get_texture_stem(filename):
+    filename = filename.replace('\\', '/')
+    return re.sub(
+        r'(?:[._](?:1\d{3}|<UDIM>))?\.[^.]+$',
+        '',
+        os.path.basename(filename))
 
 
 def get_textures_dic(files_list, namespace):
     textures_dic = {}
-
     for file in files_list:
         file = file.replace('\\', '/')
-        type = os.path.basename(file).split('.')[0]
-        if type not in textures_dic.keys():
-            textures_dic[type] = []
-        textures_dic[type].append(file)
+        map_type = get_texture_stem(file)
+        if map_type not in textures_dic.keys():
+            textures_dic[map_type] = []
+        textures_dic[map_type].append(file)
 
-    for type, maps in textures_dic.items():
+    for map_type, maps in textures_dic.items():
         if len(maps) >= 1:
-
-            image_name = f'{namespace}:{type}_maps'
+            image_name = f'{namespace}:{map_type}_maps'
 
             nodes_with_image = []
             if image_name in bpy.data.images:
@@ -119,13 +135,13 @@ def get_textures_dic(files_list, namespace):
 
             if image:
                 image.name = image_name
-                textures_dic[type] = image
+                textures_dic[map_type] = image
                 reassign_image_to_nodes(nodes_with_image, image)
             else:
-                textures_dic[type] = None
+                textures_dic[map_type] = None
 
         else:
-            textures_dic[type] = None
+            textures_dic[map_type] = None
 
     return textures_dic
 
@@ -151,20 +167,19 @@ def reload_textures(namespace, files_list, update=None):
 
 def plug_textures(namespace, files_list, update=None):
     material = get_blender_material(namespace, update)
-
     if material:
         textures_dic = get_textures_dic(files_list, namespace)
-        for type, maps in textures_dic.items():
+        for map_type, maps in textures_dic.items():
             image_node = None
-            if "BASECOLOR" in type.upper():
+            if "BASECOLOR" in map_type.upper():
                 image_node = material.node_tree.nodes['Wizard Diffuse Texture']
-            if "ROUGHNESS" in type.upper() and "SHEEN" not in type.upper():
+            if "ROUGHNESS" in map_type.upper() and "SHEEN" not in map_type.upper():
                 image_node = material.node_tree.nodes['Wizard Roughness Texture']
-            if "METAL" in type.upper():
+            if "METAL" in map_type.upper():
                 image_node = material.node_tree.nodes['Wizard Metallic Texture']
-            if "NORMAL" in type.upper():
+            if "NORMAL" in map_type.upper():
                 image_node = material.node_tree.nodes['Wizard Normal Texture']
-            if "HEIGHT" in type.upper():
+            if "HEIGHT" in map_type.upper():
                 image_node = material.node_tree.nodes['Wizard Displacement Texture']
             if not image_node:
                 continue
